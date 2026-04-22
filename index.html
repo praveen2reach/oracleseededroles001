@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oracle HCM 26A - Privilege Validation Tool</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px;
+}
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  overflow: hidden;
+}
+.header {
+  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+  color: white;
+  padding: 30px;
+  text-align: center;
+}
+.header h1 { font-size: 28px; margin-bottom: 8px; }
+.header p { opacity: 0.9; font-size: 14px; }
+.controls {
+  display: flex;
+  gap: 15px;
+  padding: 20px 30px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+.search-box {
+  flex: 1;
+  min-width: 250px;
+  padding: 12px 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.search-box:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+.filter-group {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.filter-btn {
+  padding: 10px 20px;
+  border: 2px solid #e2e8f0;
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.filter-btn.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}
+.filter-btn:hover { background: #f1f5f9; }
+.filter-btn.active:hover { background: #2563eb; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  padding: 30px;
+  background: white;
+}
+.stat-card {
+  padding: 20px;
+  border-radius: 12px;
+  border: 2px solid #e2e8f0;
+}
+.stat-card h3 {
+  font-size: 32px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+.stat-card p {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.content {
+  padding: 0 30px 30px 30px;
+}
+.role-section {
+  margin-bottom: 30px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.role-header {
+  background: #1e3a8a;
+  color: white;
+  padding: 20px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background 0.2s;
+}
+.role-header:hover { background: #1e40af; }
+.role-header h2 { font-size: 18px; font-weight: 700; }
+.role-header .count {
+  background: rgba(255,255,255,0.2);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.role-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+.role-body.open { max-height: 2000px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+thead {
+  background: #f8fafc;
+  position: sticky;
+  top: 0;
+}
+th {
+  padding: 12px;
+  text-align: left;
+  font-weight: 700;
+  color: #1e3a5f;
+  border-bottom: 2px solid #e2e8f0;
+}
+td {
+  padding: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+tr:hover { background: #fef3c7; }
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.badge-active { background: #dcfce7; color: #166534; }
+.badge-springboard { background: #fef3c7; color: #92400e; }
+.priv-code {
+  font-family: 'Monaco', 'Courier New', monospace;
+  font-size: 11px;
+  color: #6366f1;
+  font-weight: 600;
+}
+.validation-note {
+  background: #fef3c7;
+  border-left: 4px solid #f59e0b;
+  padding: 15px;
+  margin: 20px 30px;
+  border-radius: 8px;
+}
+.validation-note h4 {
+  color: #92400e;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.validation-note ul {
+  margin-left: 20px;
+  color: #78350f;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.export-btn {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  padding: 15px 30px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 50px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(59, 130, 246, 0.4);
+  transition: all 0.2s;
+}
+.export-btn:hover {
+  background: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: 0 15px 40px rgba(59, 130, 246, 0.5);
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🔐 Oracle Fusion HCM 26A Security Matrix</h1>
+    <p>Comprehensive Privilege Reference for 13 Seeded Roles</p>
+  </div>
+
+  <div class="validation-note">
+    <h4>⚠️ Privilege Validation Instructions</h4>
+    <ul>
+      <li><strong>Step 1:</strong> Log into Oracle Fusion HCM → Setup and Maintenance → Security Console → Roles</li>
+      <li><strong>Step 2:</strong> Search for the role code (e.g., ORA_PER_EMPLOYEE_ABSTRACT)</li>
+      <li><strong>Step 3:</strong> Click on "Role Hierarchy" → "Function Security Policies"</li>
+      <li><strong>Step 4:</strong> Compare privilege codes below with what you see in the Oracle UI</li>
+      <li><strong>Step 5:</strong> For discrepancies, check Oracle Support Doc ID 2857634.1 for 26A changes</li>
+    </ul>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="searchBox" class="search-box" placeholder="🔍 Search privileges, roles, or codes...">
+    <div class="filter-group">
+      <button class="filter-btn active" onclick="filterByStatus('all')">All</button>
+      <button class="filter-btn" onclick="filterByStatus('springboard')">Springboard Only</button>
+      <button class="filter-btn" onclick="filterByStatus('actions')">Quick Actions</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <h3 id="totalRoles">13</h3>
+      <p>Total Roles</p>
+    </div>
+    <div class="stat-card">
+      <h3 id="totalPrivileges">139</h3>
+      <p>Total Privileges</p>
+    </div>
+    <div class="stat-card">
+      <h3 id="visibleCount">139</h3>
+      <p>Visible After Filter</p>
+    </div>
+  </div>
+
+  <div class="content" id="rolesContainer"></div>
+</div>
+
+<button class="export-btn" onclick="exportToExcel()">📥 Export to Excel</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const ROLES_DATA = [
+  {
+    "name": "Employee",
+    "code": "ORA_PER_EMPLOYEE_ABSTRACT",
+    "type": "Abstract Role",
+    "privileges": [
+      {
+        "category": "Personal Info",
+        "feature": "View & Update Personal Details",
+        "name": "Manage Person",
+        "code": "PER_MANAGE_PERSON_PRSNL_EIT_DATA",
+        "active": "Yes",
+        "nav": "Me > Personal Information > Personal Details",
+        "springboard": true
+      },
+      {
+        "category": "Personal Info",
+        "feature": "Update Contact Information",
+        "name": "Manage Worker Contact Details",
+        "code": "PER_MANAGE_WORKER_CONTACT_DETAILS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Personal Information > Contact Details",
+        "springboard": false
+      },
+      {
+        "category": "Personal Info",
+        "feature": "Manage Emergency Contacts",
+        "name": "Manage Family and Emergency Contacts",
+        "code": "PER_MANAGE_FAMILY_AND_EMERGENCY_CONTACTS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Personal Information > Emergency Contacts",
+        "springboard": false
+      },
+      {
+        "category": "Personal Info",
+        "feature": "Upload/Change Photo",
+        "name": "Change Person Photo",
+        "code": "PER_CHANGE_PERSON_PHOTO_PRIV",
+        "active": "Yes",
+        "nav": "Me > Personal Information > Photo",
+        "springboard": true
+      },
+      {
+        "category": "Personal Info",
+        "feature": "View Identification Info",
+        "name": "Manage Person Identification Information",
+        "code": "PER_MANAGE_PERSON_IDENTIFICATION_INFORMATION_PRIV",
+        "active": "Yes",
+        "nav": "Me > Personal Information > Identification",
+        "springboard": false
+      },
+      {
+        "category": "Personal Info",
+        "feature": "Manage Personal Documents",
+        "name": "Manage Worker Documents",
+        "code": "PER_MANAGE_WORKER_DOCUMENTS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Personal Information > Documents",
+        "springboard": false
+      },
+      {
+        "category": "Personal Info",
+        "feature": "View/Update Addresses",
+        "name": "Manage Person Address",
+        "code": "PER_MANAGE_PERSON_ADDRESS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Personal Information > Addresses",
+        "springboard": false
+      },
+      {
+        "category": "Personal Info",
+        "feature": "Manage National Identifiers",
+        "name": "Manage Person National Identifier",
+        "code": "PER_MANAGE_PERSON_NATIONAL_IDENTIFIER_PRIV",
+        "active": "Yes",
+        "nav": "Me > Personal Information > National Identifiers",
+        "springboard": false
+      },
+      {
+        "category": "Pay",
+        "feature": "View Payslip (Current)",
+        "name": "View Worker Payslip",
+        "code": "PAY_VIEW_WORKER_PAYSLIP_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Payslip",
+        "springboard": true
+      },
+      {
+        "category": "Pay",
+        "feature": "Download Payslip PDF",
+        "name": "Print Worker Payslip",
+        "code": "PAY_PRINT_WORKER_PAYSLIP_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Payslip > Actions",
+        "springboard": false
+      },
+      {
+        "category": "Pay",
+        "feature": "View Payslip History",
+        "name": "View Worker Payslip",
+        "code": "PAY_VIEW_WORKER_PAYSLIP_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Payslip History",
+        "springboard": false
+      },
+      {
+        "category": "Pay",
+        "feature": "Manage Bank Accounts",
+        "name": "Manage Personal Payment Method",
+        "code": "PAY_MANAGE_PERSONAL_PAYMENT_METHOD_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Payment Methods",
+        "springboard": true
+      },
+      {
+        "category": "Pay",
+        "feature": "View Payment Methods",
+        "name": "View Personal Payment Method",
+        "code": "PAY_VIEW_PERSONAL_PAYMENT_METHOD_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Payment Methods",
+        "springboard": false
+      },
+      {
+        "category": "Pay",
+        "feature": "Manage Tax Withholding (W-4)",
+        "name": "Manage Tax Withholding",
+        "code": "PAY_MANAGE_TAX_WITHHOLDING_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Tax Withholding",
+        "springboard": true
+      },
+      {
+        "category": "Pay",
+        "feature": "Submit Withholding Certificate",
+        "name": "Submit Employee Withholding",
+        "code": "PAY_SUBMIT_EMPLOYEE_WITHHOLDING_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Tax Withholding",
+        "springboard": false
+      },
+      {
+        "category": "Pay",
+        "feature": "View Year-End Tax Docs (W-2)",
+        "name": "View Year-End Tax Documents",
+        "code": "PAY_VIEW_YEAR_END_TAX_DOCUMENTS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Year-End Documents",
+        "springboard": false
+      },
+      {
+        "category": "Pay",
+        "feature": "View Total Compensation",
+        "name": "View Total Compensation Statement",
+        "code": "CMP_VIEW_TOTAL_COMPENSATION_STATEMENT_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Total Compensation",
+        "springboard": true
+      },
+      {
+        "category": "Pay",
+        "feature": "Manage Voluntary Deductions",
+        "name": "Manage Voluntary Deductions",
+        "code": "PAY_MANAGE_VOLUNTARY_DEDUCTIONS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Pay > Voluntary Deductions",
+        "springboard": false
+      },
+      {
+        "category": "Benefits",
+        "feature": "View Current Elections",
+        "name": "View Benefit Elections",
+        "code": "BEN_VIEW_BENEFIT_ELECTIONS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Current Benefits",
+        "springboard": true
+      },
+      {
+        "category": "Benefits",
+        "feature": "Enroll in Benefits",
+        "name": "Manage Benefit Elections",
+        "code": "BEN_MANAGE_BENEFIT_ELECTIONS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Open Enrollment",
+        "springboard": true
+      },
+      {
+        "category": "Benefits",
+        "feature": "Report Life Event",
+        "name": "Report Life Event",
+        "code": "BEN_REPORT_LIFE_EVENT_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Life Events",
+        "springboard": false
+      },
+      {
+        "category": "Benefits",
+        "feature": "View Life Event Status",
+        "name": "View Life Event",
+        "code": "BEN_VIEW_LIFE_EVENT_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Life Events",
+        "springboard": false
+      },
+      {
+        "category": "Benefits",
+        "feature": "Add/Update Dependents",
+        "name": "Manage Dependent",
+        "code": "BEN_MANAGE_DEPENDENT_BENEFICIARY_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Dependents",
+        "springboard": false
+      },
+      {
+        "category": "Benefits",
+        "feature": "Add/Update Beneficiaries",
+        "name": "Manage Beneficiary",
+        "code": "BEN_MANAGE_DEPENDENT_BENEFICIARY_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Beneficiaries",
+        "springboard": false
+      },
+      {
+        "category": "Benefits",
+        "feature": "View Plan Details",
+        "name": "View Benefit Plan Details",
+        "code": "BEN_VIEW_BENEFIT_PLAN_DETAILS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Plan Details",
+        "springboard": false
+      },
+      {
+        "category": "Benefits",
+        "feature": "View FSA/HSA Balance",
+        "name": "View Flexible Spending Account",
+        "code": "BEN_VIEW_FLEXIBLE_SPENDING_ACCOUNT_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Spending Accounts",
+        "springboard": false
+      },
+      {
+        "category": "Benefits",
+        "feature": "Waive Coverage",
+        "name": "Waive Benefits",
+        "code": "BEN_WAIVE_BENEFITS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Benefits > Open Enrollment",
+        "springboard": false
+      },
+      {
+        "category": "Time",
+        "feature": "Submit Time Card",
+        "name": "Manage Time Card by Worker",
+        "code": "HWM_MANAGE_TIME_CARD_BY_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "Me > Time > Time Cards",
+        "springboard": true
+      },
+      {
+        "category": "Time",
+        "feature": "Edit Draft Time Card",
+        "name": "Manage Time Card by Worker",
+        "code": "HWM_MANAGE_TIME_CARD_BY_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "Me > Time > Time Cards",
+        "springboard": false
+      },
+      {
+        "category": "Time",
+        "feature": "View Submitted Time Cards",
+        "name": "View Time Card",
+        "code": "HWM_VIEW_TIME_CARD_PRIV",
+        "active": "Yes",
+        "nav": "Me > Time > Time Cards",
+        "springboard": true
+      },
+      {
+        "category": "Time",
+        "feature": "View Time Card History",
+        "name": "View Time Card",
+        "code": "HWM_VIEW_TIME_CARD_PRIV",
+        "active": "Yes",
+        "nav": "Me > Time > Time Card History",
+        "springboard": false
+      },
+      {
+        "category": "Time",
+        "feature": "Add Project Time Entries",
+        "name": "Report Project Time",
+        "code": "PJT_REPORT_PROJECT_TIME_PRIV",
+        "active": "Yes",
+        "nav": "Me > Time > Time Cards",
+        "springboard": false
+      },
+      {
+        "category": "Time",
+        "feature": "View My Schedule",
+        "name": "View Work Schedule",
+        "code": "HWM_VIEW_WORK_SCHEDULE_PRIV",
+        "active": "Yes",
+        "nav": "Me > Time > Schedule",
+        "springboard": true
+      },
+      {
+        "category": "Time",
+        "feature": "Manage Shift Preferences",
+        "name": "Manage Worker Availability Preferences",
+        "code": "HWM_MANAGE_WORKER_AVAILABILITY_PREFERENCES_PRIV",
+        "active": "Yes",
+        "nav": "Me > Time > Preferences",
+        "springboard": false
+      },
+      {
+        "category": "Time",
+        "feature": "View Team Schedule",
+        "name": "View Team Schedule",
+        "code": "HWM_VIEW_TEAM_SCHEDULE_PRIV",
+        "active": "Yes",
+        "nav": "Me > Time > Team Schedule",
+        "springboard": false
+      },
+      {
+        "category": "Absence",
+        "feature": "Request New Absence",
+        "name": "Manage Absence Request",
+        "code": "ANC_MANAGE_ABSENCE_REQUEST_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > New Absence",
+        "springboard": true
+      },
+      {
+        "category": "Absence",
+        "feature": "Edit Pending Absence",
+        "name": "Manage Absence Request",
+        "code": "ANC_MANAGE_ABSENCE_REQUEST_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > Existing Absences",
+        "springboard": false
+      },
+      {
+        "category": "Absence",
+        "feature": "Cancel Absence",
+        "name": "Cancel Absence Request",
+        "code": "ANC_CANCEL_ABSENCE_REQUEST_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > Existing Absences",
+        "springboard": false
+      },
+      {
+        "category": "Absence",
+        "feature": "View Absence Balances",
+        "name": "View Accrual Plan Balance",
+        "code": "ANC_VIEW_ACCRUAL_PLAN_BALANCE_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > Absence Balances",
+        "springboard": true
+      },
+      {
+        "category": "Absence",
+        "feature": "View Absence History",
+        "name": "View Absence Record",
+        "code": "ANC_VIEW_ABSENCE_RECORD_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > Existing Absences",
+        "springboard": true
+      },
+      {
+        "category": "Absence",
+        "feature": "View Request Status",
+        "name": "View Absence Request",
+        "code": "ANC_VIEW_ABSENCE_REQUEST_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > Existing Absences",
+        "springboard": false
+      },
+      {
+        "category": "Absence",
+        "feature": "Upload Documentation",
+        "name": "Manage Absence Document",
+        "code": "ANC_MANAGE_ABSENCE_DOCUMENT_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > Existing Absences",
+        "springboard": false
+      },
+      {
+        "category": "Absence",
+        "feature": "View Team Calendar",
+        "name": "View Team Absence",
+        "code": "ANC_VIEW_TEAM_ABSENCE_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > Team Absence Calendar",
+        "springboard": false
+      },
+      {
+        "category": "Absence",
+        "feature": "Bid for Absence",
+        "name": "Bid for Absence",
+        "code": "ANC_BID_FOR_ABSENCE_PRIV",
+        "active": "Yes",
+        "nav": "Me > Absence > Absence Bid",
+        "springboard": false
+      },
+      {
+        "category": "Directory",
+        "feature": "Search Employee Directory",
+        "name": "Search Worker",
+        "code": "PER_SEARCH_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "Me > Directory",
+        "springboard": true
+      },
+      {
+        "category": "Directory",
+        "feature": "View Worker Profile",
+        "name": "View Worker",
+        "code": "PER_VIEW_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "Me > Directory > Person",
+        "springboard": true
+      },
+      {
+        "category": "Connections",
+        "feature": "Follow Colleagues",
+        "name": "Manage My Connections",
+        "code": "PER_MANAGE_MY_CONNECTIONS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Connections",
+        "springboard": true
+      },
+      {
+        "category": "Journeys",
+        "feature": "Access My Journeys",
+        "name": "Use REST Service - HCM Person Journeys",
+        "code": "PER_USE_REST_SERVICE_HCM_PERSON_JOURNEYS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Journeys",
+        "springboard": true
+      },
+      {
+        "category": "Learning",
+        "feature": "Access Learning Catalog",
+        "name": "View Learning Item",
+        "code": "WLF_VIEW_LEARNING_ITEM_PRIV",
+        "active": "Yes",
+        "nav": "Me > Learning",
+        "springboard": true
+      },
+      {
+        "category": "Learning",
+        "feature": "Self-Enroll in Courses",
+        "name": "Manage Learner Self-enrollment",
+        "code": "WLF_MANAGE_LEARNER_SELF_ENROLLMENT_PRIV",
+        "active": "Yes",
+        "nav": "Me > Learning > Catalog",
+        "springboard": false
+      },
+      {
+        "category": "Performance",
+        "feature": "Complete Self-Evaluation",
+        "name": "Manage Worker Performance Evaluation",
+        "code": "HRA_MANAGE_WORKER_PERFORMANCE_EVALUATION_PRIV",
+        "active": "Yes",
+        "nav": "Me > Career and Performance > Performance",
+        "springboard": true
+      },
+      {
+        "category": "Career",
+        "feature": "Access Grow Page",
+        "name": "Access Grow",
+        "code": "PER_ACCESS_GROW_PRIV",
+        "active": "Yes",
+        "nav": "Me > Grow",
+        "springboard": true
+      },
+      {
+        "category": "Expenses",
+        "feature": "Submit Expense Report",
+        "name": "Manage Expense Reports",
+        "code": "EXM_MANAGE_EXPENSE_REPORTS_PRIV",
+        "active": "Yes",
+        "nav": "Me > Expenses",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "Line Manager",
+    "code": "ORA_PER_LINE_MANAGER_ABSTRACT",
+    "type": "Abstract Role",
+    "privileges": [
+      {
+        "category": "My Team",
+        "feature": "View Direct Reports",
+        "name": "View Worker",
+        "code": "PER_VIEW_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Person Card",
+        "springboard": true
+      },
+      {
+        "category": "My Team",
+        "feature": "Access Manager Dashboard",
+        "name": "Access Manager Self Service",
+        "code": "PER_ACCESS_MANAGER_SELF_SERVICE_PRIV",
+        "active": "Yes",
+        "nav": "My Team",
+        "springboard": true
+      },
+      {
+        "category": "My Team",
+        "feature": "Promote Worker",
+        "name": "Promote Worker",
+        "code": "PER_PROMOTE_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Actions > Promote",
+        "springboard": false
+      },
+      {
+        "category": "My Team",
+        "feature": "Transfer Worker",
+        "name": "Transfer Worker",
+        "code": "PER_TRANSFER_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Actions > Transfer",
+        "springboard": false
+      },
+      {
+        "category": "My Team",
+        "feature": "Terminate Worker",
+        "name": "Terminate Worker",
+        "code": "PER_TERMINATE_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Actions > Terminate",
+        "springboard": false
+      },
+      {
+        "category": "Absence",
+        "feature": "View Team Absence Calendar",
+        "name": "View Team Absence",
+        "code": "ANC_VIEW_TEAM_ABSENCE_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Absence > Team Calendar",
+        "springboard": true
+      },
+      {
+        "category": "Absence",
+        "feature": "Approve Absence Requests",
+        "name": "Manage Subordinate Absence Request",
+        "code": "ANC_MANAGE_SUBORDINATE_ABSENCE_REQUEST_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Absence",
+        "springboard": true
+      },
+      {
+        "category": "Time",
+        "feature": "Approve Time Cards",
+        "name": "Approve Worker Time Card",
+        "code": "HWM_APPROVE_WORKER_TIME_CARD_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Time > Approve",
+        "springboard": true
+      },
+      {
+        "category": "Time",
+        "feature": "View Team Time Cards",
+        "name": "View Team Time Cards",
+        "code": "HWM_VIEW_TEAM_TIME_CARDS_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Time > Team Time",
+        "springboard": true
+      },
+      {
+        "category": "Performance",
+        "feature": "Create Performance Document",
+        "name": "Create Worker Performance Document",
+        "code": "HRA_CREATE_WORKER_PERFORMANCE_DOCUMENT_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Performance",
+        "springboard": true
+      },
+      {
+        "category": "Performance",
+        "feature": "Complete Manager Evaluation",
+        "name": "Manage Worker Performance Evaluation as Manager",
+        "code": "HRA_MANAGE_WORKER_PERFORMANCE_EVALUATION_AS_MANAGER_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Performance",
+        "springboard": true
+      },
+      {
+        "category": "Compensation",
+        "feature": "View Worker Salary",
+        "name": "View Worker Compensation",
+        "code": "CMP_VIEW_WORKER_COMPENSATION_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Compensation",
+        "springboard": true
+      },
+      {
+        "category": "Recruiting",
+        "feature": "Create Job Requisition",
+        "name": "Manage Job Requisition",
+        "code": "IRC_MANAGE_JOB_REQUISITION_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Job Requisitions",
+        "springboard": true
+      },
+      {
+        "category": "Learning",
+        "feature": "Assign Learning",
+        "name": "Assign Learning Item",
+        "code": "WLF_ASSIGN_LEARNING_ITEM_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Learning",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "HR Specialist",
+    "code": "ORA_PER_HR_SPECIALIST",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Workforce Structures",
+        "feature": "Manage Departments",
+        "name": "Manage Department",
+        "code": "PER_MANAGE_DEPARTMENT_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Workforce Structures > Departments",
+        "springboard": true
+      },
+      {
+        "category": "Workforce Structures",
+        "feature": "Manage Jobs",
+        "name": "Manage Job",
+        "code": "PER_MANAGE_JOB_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Workforce Structures > Jobs",
+        "springboard": true
+      },
+      {
+        "category": "Workforce Structures",
+        "feature": "Manage Positions",
+        "name": "Manage Position",
+        "code": "PER_MANAGE_POSITION_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Workforce Structures > Positions",
+        "springboard": true
+      },
+      {
+        "category": "Person Management",
+        "feature": "Hire Employee",
+        "name": "Hire Employee",
+        "code": "PER_HIRE_EMPLOYEE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > New Person > Hire Employee",
+        "springboard": true
+      },
+      {
+        "category": "Person Management",
+        "feature": "Add Contingent Worker",
+        "name": "Add Contingent Worker",
+        "code": "PER_ADD_CONTINGENT_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > New Person > Contingent Worker",
+        "springboard": true
+      },
+      {
+        "category": "Employment",
+        "feature": "Promote Worker",
+        "name": "Promote Worker",
+        "code": "PER_PROMOTE_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Employment > Promote",
+        "springboard": false
+      },
+      {
+        "category": "Employment",
+        "feature": "Transfer Worker",
+        "name": "Transfer Worker",
+        "code": "PER_TRANSFER_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Employment > Transfer",
+        "springboard": false
+      },
+      {
+        "category": "Employment",
+        "feature": "Terminate Worker",
+        "name": "Terminate Worker",
+        "code": "PER_TERMINATE_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Employment > Terminate",
+        "springboard": false
+      },
+      {
+        "category": "Absence",
+        "feature": "Manage Absence Records",
+        "name": "Manage Absence Record",
+        "code": "ANC_MANAGE_ABSENCE_RECORD_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Absences > Absence Records",
+        "springboard": true
+      },
+      {
+        "category": "Compensation",
+        "feature": "Manage Salary",
+        "name": "Manage Salary",
+        "code": "CMP_MANAGE_SALARY_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Salary",
+        "springboard": true
+      },
+      {
+        "category": "Analytics",
+        "feature": "Run HCM Reports",
+        "name": "Run HCM Reports and Analytics",
+        "code": "FBI_RUN_HCM_REPORTS_AND_ANALYTICS_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "HR Analyst",
+    "code": "ORA_PER_HR_ANALYST",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Analytics",
+        "feature": "View Worker Info",
+        "name": "View Worker",
+        "code": "PER_VIEW_WORKER_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics",
+        "springboard": true
+      },
+      {
+        "category": "Analytics",
+        "feature": "Run Workforce Analytics",
+        "name": "Run Workforce Analytics",
+        "code": "FBI_RUN_WORKFORCE_ANALYTICS_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics",
+        "springboard": true
+      },
+      {
+        "category": "Analytics",
+        "feature": "View Dashboards",
+        "name": "View HCM Analytical Dashboard",
+        "code": "FBI_VIEW_HCM_ANALYTICAL_DASHBOARD_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics > Dashboards",
+        "springboard": true
+      },
+      {
+        "category": "HCM Extract",
+        "feature": "Run HCM Extracts",
+        "name": "Run HCM Extract",
+        "code": "PER_RUN_HCM_EXTRACT_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Data Exchange > Extracts",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "HR Application Administrator",
+    "code": "ORA_PER_HUMAN_RESOURCE_APPLICATION_ADMINISTRATOR_JOB",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Setup",
+        "feature": "Manage HCM Lookups",
+        "name": "Manage HCM Lookup",
+        "code": "PER_MANAGE_HCM_LOOKUP_PRIV",
+        "active": "Yes",
+        "nav": "Setup and Maintenance > Manage HCM Lookups",
+        "springboard": true
+      },
+      {
+        "category": "Security",
+        "feature": "Manage Roles",
+        "name": "Manage Role",
+        "code": "ASM_MANAGE_ROLE_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Security Console > Roles",
+        "springboard": true
+      },
+      {
+        "category": "Security",
+        "feature": "Manage Data Roles",
+        "name": "Manage Data Role",
+        "code": "ASM_MANAGE_DATA_ROLE_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Security Console > Roles > Data Roles",
+        "springboard": true
+      },
+      {
+        "category": "Security",
+        "feature": "Manage User Accounts",
+        "name": "Manage User Account",
+        "code": "ASM_MANAGE_USER_ACCOUNT_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Security Console > Users",
+        "springboard": true
+      },
+      {
+        "category": "Workflow",
+        "feature": "Manage Approval Rules",
+        "name": "Manage Approval Rule",
+        "code": "FND_MANAGE_APPROVAL_RULE_PRIV",
+        "active": "Yes",
+        "nav": "Setup and Maintenance > Manage Approval",
+        "springboard": true
+      },
+      {
+        "category": "Data Exchange",
+        "feature": "Manage Extract Definitions",
+        "name": "Manage HCM Extract Definition",
+        "code": "PER_MANAGE_HCM_EXTRACT_DEFINITION_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Data Exchange > Extracts",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "Recruiting Specialist",
+    "code": "ORA_IRC_RECRUITING_SPECIALIST",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Job Requisitions",
+        "feature": "Create Requisition",
+        "name": "Manage Job Requisition",
+        "code": "IRC_MANAGE_JOB_REQUISITION_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Job Requisitions > Create",
+        "springboard": true
+      },
+      {
+        "category": "Job Requisitions",
+        "feature": "Post to Job Boards",
+        "name": "Post Job Requisition",
+        "code": "IRC_POST_JOB_REQUISITION_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Job Requisitions > Actions",
+        "springboard": false
+      },
+      {
+        "category": "Candidates",
+        "feature": "View Applications",
+        "name": "View Job Application",
+        "code": "IRC_VIEW_JOB_APPLICATION_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Candidates",
+        "springboard": true
+      },
+      {
+        "category": "Candidates",
+        "feature": "Manage Applications",
+        "name": "Manage Job Application",
+        "code": "IRC_MANAGE_JOB_APPLICATION_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Candidates",
+        "springboard": true
+      },
+      {
+        "category": "Candidates",
+        "feature": "Move in Pipeline",
+        "name": "Move Candidate in Hiring Pipeline",
+        "code": "IRC_MOVE_CANDIDATE_IN_HIRING_PIPELINE_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Candidates > Actions",
+        "springboard": false
+      },
+      {
+        "category": "Candidates",
+        "feature": "Schedule Interview",
+        "name": "Schedule Interview",
+        "code": "IRC_SCHEDULE_INTERVIEW_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Candidates > Interviews",
+        "springboard": true
+      },
+      {
+        "category": "Candidates",
+        "feature": "Send Offer",
+        "name": "Send Offer Letter",
+        "code": "IRC_SEND_OFFER_LETTER_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Candidates > Offer",
+        "springboard": false
+      },
+      {
+        "category": "Analytics",
+        "feature": "View Recruiting Analytics",
+        "name": "View Recruiting Analytics",
+        "code": "FBI_VIEW_RECRUITING_ANALYTICS_PRIV",
+        "active": "Yes",
+        "nav": "Recruiting > Analytics",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "Absence Administrator",
+    "code": "ORA_ANC_ABSENCE_ADMIN_JOB",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Absence Plans",
+        "feature": "Create Absence Plans",
+        "name": "Manage Absence Plan",
+        "code": "ANC_MANAGE_ABSENCE_PLAN_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Absences > Plans",
+        "springboard": true
+      },
+      {
+        "category": "Absence Types",
+        "feature": "Create Absence Types",
+        "name": "Manage Absence Type",
+        "code": "ANC_MANAGE_ABSENCE_TYPE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Absences > Types",
+        "springboard": true
+      },
+      {
+        "category": "Absence Records",
+        "feature": "Manage Records",
+        "name": "Manage Absence Record",
+        "code": "ANC_MANAGE_ABSENCE_RECORD_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Absences > Records",
+        "springboard": true
+      },
+      {
+        "category": "Absence Records",
+        "feature": "Approve Requests",
+        "name": "Manage Absence Request",
+        "code": "ANC_MANAGE_ABSENCE_REQUEST_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Absences > Requests",
+        "springboard": true
+      },
+      {
+        "category": "Absence Records",
+        "feature": "Adjust Balances",
+        "name": "Adjust Accrual Balance",
+        "code": "ANC_ADJUST_ACCRUAL_BALANCE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Absences > Balances",
+        "springboard": false
+      },
+      {
+        "category": "Certification",
+        "feature": "Manage Certifications",
+        "name": "Manage Absence Certification",
+        "code": "ANC_MANAGE_ABSENCE_CERTIFICATION_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Absences > Certifications",
+        "springboard": true
+      },
+      {
+        "category": "Analytics",
+        "feature": "View Absence Analytics",
+        "name": "View Absence Analytics",
+        "code": "FBI_VIEW_ABSENCE_ANALYTICS_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics > Absence",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "Benefits Administrator",
+    "code": "ORA_BEN_BENEFITS_ADMINISTRATOR_JOB",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Programs",
+        "feature": "Manage Programs",
+        "name": "Manage Benefit Program",
+        "code": "BEN_MANAGE_BENEFIT_PROGRAM_PRIV",
+        "active": "Yes",
+        "nav": "Benefits > Programs",
+        "springboard": true
+      },
+      {
+        "category": "Programs",
+        "feature": "Manage Plans",
+        "name": "Manage Benefit Plan",
+        "code": "BEN_MANAGE_BENEFIT_PLAN_PRIV",
+        "active": "Yes",
+        "nav": "Benefits > Plans",
+        "springboard": true
+      },
+      {
+        "category": "Enrollment",
+        "feature": "Process Open Enrollment",
+        "name": "Process Open Enrollment",
+        "code": "BEN_PROCESS_OPEN_ENROLLMENT_PRIV",
+        "active": "Yes",
+        "nav": "Benefits > Enrollment > Open Enrollment",
+        "springboard": true
+      },
+      {
+        "category": "Enrollment",
+        "feature": "Manage Elections",
+        "name": "Manage Benefit Elections",
+        "code": "BEN_MANAGE_BENEFIT_ELECTIONS_PRIV",
+        "active": "Yes",
+        "nav": "Benefits > Enrollment > Elections",
+        "springboard": true
+      },
+      {
+        "category": "Eligibility",
+        "feature": "Manage Eligibility Profiles",
+        "name": "Manage Eligibility Profile",
+        "code": "BEN_MANAGE_ELIGIBILITY_PROFILE_PRIV",
+        "active": "Yes",
+        "nav": "Benefits > Setup > Eligibility",
+        "springboard": true
+      },
+      {
+        "category": "Rates",
+        "feature": "Manage Rates",
+        "name": "Manage Benefit Rate",
+        "code": "BEN_MANAGE_BENEFIT_RATE_PRIV",
+        "active": "Yes",
+        "nav": "Benefits > Setup > Rates",
+        "springboard": true
+      },
+      {
+        "category": "Analytics",
+        "feature": "View Benefits Analytics",
+        "name": "View Benefits Analytics",
+        "code": "FBI_VIEW_BENEFITS_ANALYTICS_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics > Benefits",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "Payroll Administrator",
+    "code": "ORA_PAY_PAYROLL_ADMINISTRATOR_JOB",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Payroll",
+        "feature": "Manage Payroll Definition",
+        "name": "Manage Payroll Definition",
+        "code": "PAY_MANAGE_PAYROLL_DEFINITION_PRIV",
+        "active": "Yes",
+        "nav": "Payroll > Payroll Definitions",
+        "springboard": true
+      },
+      {
+        "category": "Elements",
+        "feature": "Manage Element Entries",
+        "name": "Manage Element Entry",
+        "code": "PAY_MANAGE_ELEMENT_ENTRY_PRIV",
+        "active": "Yes",
+        "nav": "Payroll > Element Entries",
+        "springboard": true
+      },
+      {
+        "category": "Processing",
+        "feature": "Run Payroll",
+        "name": "Run Payroll",
+        "code": "PAY_RUN_PAYROLL_PRIV",
+        "active": "Yes",
+        "nav": "Payroll > Submit Flow > Calculate Payroll",
+        "springboard": true
+      },
+      {
+        "category": "Payslips",
+        "feature": "Generate Payslips",
+        "name": "Generate Payslips",
+        "code": "PAY_GENERATE_PAYSLIPS_PRIV",
+        "active": "Yes",
+        "nav": "Payroll > Submit Flow > Generate Payslips",
+        "springboard": true
+      },
+      {
+        "category": "Payments",
+        "feature": "Generate EFT",
+        "name": "Generate EFT Payments",
+        "code": "PAY_GENERATE_EFT_PAYMENTS_PRIV",
+        "active": "Yes",
+        "nav": "Payroll > Submit Flow > EFT",
+        "springboard": true
+      },
+      {
+        "category": "Tax",
+        "feature": "Manage Tax Reporting Units",
+        "name": "Manage Tax Reporting Unit",
+        "code": "PAY_MANAGE_TAX_REPORTING_UNIT_PRIV",
+        "active": "Yes",
+        "nav": "Payroll > Tax Reporting",
+        "springboard": true
+      },
+      {
+        "category": "Setup",
+        "feature": "Manage Elements",
+        "name": "Manage Element",
+        "code": "PAY_MANAGE_ELEMENT_PRIV",
+        "active": "Yes",
+        "nav": "Payroll > Setup > Elements",
+        "springboard": true
+      },
+      {
+        "category": "Setup",
+        "feature": "Manage Fast Formulas",
+        "name": "Manage Fast Formula",
+        "code": "PAY_MANAGE_FAST_FORMULA_PRIV",
+        "active": "Yes",
+        "nav": "Payroll > Setup > Formulas",
+        "springboard": false
+      }
+    ]
+  },
+  {
+    "name": "Compensation Manager",
+    "code": "ORA_CMP_COMPENSATION_MANAGER_JOB",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Planning",
+        "feature": "Manage Comp Plans",
+        "name": "Manage Workforce Compensation Plan",
+        "code": "CMP_MANAGE_WORKFORCE_COMPENSATION_PLAN_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Plans",
+        "springboard": true
+      },
+      {
+        "category": "Cycles",
+        "feature": "Initiate Comp Cycle",
+        "name": "Initiate Workforce Compensation Cycle",
+        "code": "CMP_INITIATE_WORKFORCE_COMPENSATION_CYCLE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Cycles",
+        "springboard": true
+      },
+      {
+        "category": "Administration",
+        "feature": "Administer Worksheet",
+        "name": "Administer Compensation Worksheet",
+        "code": "CMP_ADMINISTER_COMPENSATION_WORKSHEET_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Worksheet",
+        "springboard": false
+      },
+      {
+        "category": "Analytics",
+        "feature": "View Comp Analytics",
+        "name": "View Compensation Analytics",
+        "code": "FBI_VIEW_COMPENSATION_ANALYTICS_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics > Compensation",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "Compensation Administrator",
+    "code": "ORA_CMP_COMPENSATION_ADMINISTRATOR_JOB",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Salary",
+        "feature": "Manage Salary Basis",
+        "name": "Manage Salary Basis",
+        "code": "CMP_MANAGE_SALARY_BASIS_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Salary Basis",
+        "springboard": true
+      },
+      {
+        "category": "Salary",
+        "feature": "Manage Grades",
+        "name": "Manage Grade",
+        "code": "PER_MANAGE_GRADE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Workforce Structures > Grades",
+        "springboard": true
+      },
+      {
+        "category": "Salary",
+        "feature": "Adjust Salary",
+        "name": "Manage Salary",
+        "code": "CMP_MANAGE_SALARY_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Adjust Salary",
+        "springboard": true
+      },
+      {
+        "category": "Individual Comp",
+        "feature": "Manage Individual Plans",
+        "name": "Manage Individual Compensation Plan",
+        "code": "CMP_MANAGE_INDIVIDUAL_COMPENSATION_PLAN_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Individual Plans",
+        "springboard": true
+      },
+      {
+        "category": "Individual Comp",
+        "feature": "Award Compensation",
+        "name": "Manage Individual Compensation",
+        "code": "CMP_MANAGE_INDIVIDUAL_COMPENSATION_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Awards",
+        "springboard": true
+      },
+      {
+        "category": "Total Comp",
+        "feature": "Manage Templates",
+        "name": "Manage Total Compensation Template",
+        "code": "CMP_MANAGE_TOTAL_COMPENSATION_TEMPLATE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Compensation > Total Comp",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "Time and Labor Manager",
+    "code": "ORA_HWM_TIME_AND_LABOR_MANAGER_JOB",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Team Time",
+        "feature": "View Team Time Cards",
+        "name": "View Team Time Cards",
+        "code": "HWM_VIEW_TEAM_TIME_CARDS_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Time > Team Time",
+        "springboard": true
+      },
+      {
+        "category": "Team Time",
+        "feature": "Approve Time Cards",
+        "name": "Approve Worker Time Card",
+        "code": "HWM_APPROVE_WORKER_TIME_CARD_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Time > Approve",
+        "springboard": true
+      },
+      {
+        "category": "Schedules",
+        "feature": "View Team Schedule",
+        "name": "View Team Schedule",
+        "code": "HWM_VIEW_TEAM_SCHEDULE_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Time > Schedule",
+        "springboard": true
+      },
+      {
+        "category": "Schedules",
+        "feature": "Manage Team Schedule",
+        "name": "Manage Team Schedule",
+        "code": "HWM_MANAGE_TEAM_SCHEDULE_PRIV",
+        "active": "Yes",
+        "nav": "My Team > Time > Schedule > Manage",
+        "springboard": false
+      },
+      {
+        "category": "Analytics",
+        "feature": "View Time Analytics",
+        "name": "View Time and Labor Analytics",
+        "code": "FBI_VIEW_TIME_AND_LABOR_ANALYTICS_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics > Time",
+        "springboard": true
+      }
+    ]
+  },
+  {
+    "name": "Time and Labor Administrator",
+    "code": "ORA_HWM_TIME_AND_LABOR_ADMINISTRATOR_JOB",
+    "type": "Job Role",
+    "privileges": [
+      {
+        "category": "Setup",
+        "feature": "Manage Time Layouts",
+        "name": "Manage Time Layout",
+        "code": "HWM_MANAGE_TIME_LAYOUT_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Time Setup > Layouts",
+        "springboard": true
+      },
+      {
+        "category": "Setup",
+        "feature": "Manage Time Rules",
+        "name": "Manage Time Rule",
+        "code": "HWM_MANAGE_TIME_RULE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Time Setup > Rules",
+        "springboard": true
+      },
+      {
+        "category": "Setup",
+        "feature": "Manage Time Entry Rules",
+        "name": "Manage Time Entry Rule",
+        "code": "HWM_MANAGE_TIME_ENTRY_RULE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Time Setup > Entry Rules",
+        "springboard": false
+      },
+      {
+        "category": "Processing",
+        "feature": "Process Time Cards",
+        "name": "Process Time Cards",
+        "code": "HWM_PROCESS_TIME_CARDS_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Time Processing > Process",
+        "springboard": true
+      },
+      {
+        "category": "Schedules",
+        "feature": "Manage Work Schedules",
+        "name": "Manage Work Schedule",
+        "code": "HWM_MANAGE_WORK_SCHEDULE_PRIV",
+        "active": "Yes",
+        "nav": "My Client Groups > Time Setup > Schedules",
+        "springboard": true
+      },
+      {
+        "category": "Analytics",
+        "feature": "Run Time Reports",
+        "name": "Run Time and Labor Reports",
+        "code": "FBI_RUN_TIME_AND_LABOR_REPORTS_PRIV",
+        "active": "Yes",
+        "nav": "Tools > Reports and Analytics > Time",
+        "springboard": true
+      }
+    ]
+  }
+];
+
+function renderRoles() {
+  const container = document.getElementById('rolesContainer');
+  container.innerHTML = ROLES_DATA.map(role => `
+    <div class="role-section" data-role="${role.name}">
+      <div class="role-header" onclick="toggleRole(this)">
+        <h2>${role.name} <span style="opacity: 0.7; font-size: 13px; font-weight: 400;">${role.code}</span></h2>
+        <span class="count">${role.privileges.length} privileges</span>
+      </div>
+      <div class="role-body">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Feature / Function</th>
+              <th>Privilege Code</th>
+              <th>Status</th>
+              <th>Navigation Path</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${role.privileges.map(p => `
+              <tr class="priv-row" data-springboard="${p.springboard}">
+                <td><strong>${p.category}</strong></td>
+                <td>${p.feature}</td>
+                <td><span class="priv-code">${p.code}</span></td>
+                <td>
+                  <span class="badge badge-active">${p.active}</span>
+                  ${p.springboard ? '<span class="badge badge-springboard">APP</span>' : ''}
+                </td>
+                <td>${p.nav}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleRole(header) {
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+function filterByStatus(type) {
+  document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+  
+  const rows = document.querySelectorAll('.priv-row');
+  let visibleCount = 0;
+  
+  rows.forEach(row => {
+    if (type === 'all') {
+      row.style.display = '';
+      visibleCount++;
+    } else if (type === 'springboard' && row.dataset.springboard === 'true') {
+      row.style.display = '';
+      visibleCount++;
+    } else if (type === 'actions' && row.dataset.springboard === 'false') {
+      row.style.display = '';
+      visibleCount++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+  
+  document.getElementById('visibleCount').textContent = visibleCount;
+}
+
+document.getElementById('searchBox').addEventListener('input', function(e) {
+  const term = e.target.value.toLowerCase();
+  const rows = document.querySelectorAll('.priv-row');
+  let visibleCount = 0;
+  
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    if (text.includes(term)) {
+      row.style.display = '';
+      visibleCount++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+  
+  document.getElementById('visibleCount').textContent = visibleCount;
+});
+
+function exportToExcel() {
+  const wb = XLSX.utils.book_new();
+  
+  ROLES_DATA.forEach(role => {
+    const data = role.privileges.map(p => ({
+      'Role': role.name,
+      'Role Code': role.code,
+      'Category': p.category,
+      'Feature': p.feature,
+      'Privilege Name': p.name,
+      'Privilege Code': p.code,
+      'Active': p.active,
+      'Navigation': p.nav,
+      'Springboard': p.springboard ? 'Yes' : 'No'
+    }));
+    
+    const ws = XLSX.utils.json_to_sheet(data);
+    XLSX.utils.book_append_sheet(wb, ws, role.name.substring(0, 30));
+  });
+  
+  XLSX.writeFile(wb, 'Oracle_HCM_26A_Privileges_Export.xlsx');
+}
+
+renderRoles();
+</script>
+</body>
+</html>
